@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人中心 - 极简博客</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = { darkMode: 'class', theme: { extend: { colors: { primary: '#3b82f6' } } } }
+    </script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-gray-50 dark:bg-slate-900 transition-colors duration-300">
+    <nav class="fixed top-0 inset-x-0 z-50 glass transition-all duration-300">
+        <div class="max-w-7xl mx-auto px-4 h-[70px] flex justify-between items-center">
+            <div class="flex items-center gap-12">
+                <a href="/" class="text-2xl font-black bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent transform hover:scale-105 transition-transform">极简博客</a>
+                <div class="hidden md:flex items-center gap-8">
+                    <a href="/" class="nav-link text-gray-600 dark:text-gray-300 text-sm">首页</a>
+                    <a href="/publish.html" class="nav-link text-gray-600 dark:text-gray-300 text-sm">写文章</a>
+                </div>
+            </div>
+            <div class="flex items-center gap-4">
+                <div id="nav-right" class="font-medium text-sm"></div>
+                <!-- Icons handled by script/static -->
+                <button onclick="toggleTheme()" class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors text-gray-500 dark:text-yellow-400">
+                    <svg class="w-5 h-5 dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+                    <svg class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h1M4 9h1m15.364 6.364l-.707.707M6.343 6.343l-.707.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-4xl mx-auto px-4 py-10 mt-[80px]">
+        <div class="flex flex-col md:flex-row gap-8 items-start">
+            <div class="w-full md:w-1/3 space-y-6">
+                <div class="card p-8 text-center border dark:border-slate-800">
+                    <div class="w-24 h-24 bg-gradient-to-tr from-primary to-accent mx-auto rounded-full flex items-center justify-center text-4xl text-white font-black mb-4 shadow-xl shadow-primary/20" id="avatar">?</div>
+                    <h2 class="text-2xl font-bold" id="profile-name">加载中...</h2>
+                    <p class="text-gray-500 text-sm mb-6" id="profile-role">-</p>
+                    <div class="pt-6 border-t dark:border-slate-800 flex justify-center gap-8">
+                        <div><div class="font-black text-xl" id="count-articles">0</div><div class="text-xs text-gray-400">文章</div></div>
+                        <div><div class="font-black text-xl" id="count-views">0</div><div class="text-xs text-gray-400">总阅读</div></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="w-full md:w-2/3 space-y-6">
+                <h3 class="text-xl font-bold">我的动态</h3>
+                <div id="my-articles" class="space-y-4">
+                    <!-- Dynamic -->
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="script.js"></script>
+    <script>
+        async function loadProfile() {
+            const user = JSON.parse(localStorage.getItem('user'));
+            if (!user) {
+                location.href = '/login.html';
+                return;
+            }
+
+            document.getElementById('profile-name').innerText = user.username;
+            document.getElementById('profile-role').innerText = user.role === 'admin' ? '系统管理员' : '普通用户';
+            document.getElementById('avatar').innerText = user.username[0].toUpperCase();
+
+            // Fetch my articles (reusing articles list but filtered or just general call)
+            // For now, let's just show a simplified list
+            const res = await api.get('/articles'); // In a real app, use a specific endpoint
+            const myArticles = res.articles.filter(a => a.author === user.username);
+            
+            document.getElementById('count-articles').innerText = myArticles.length;
+            document.getElementById('count-views').innerText = myArticles.reduce((acc, a) => acc + a.views, 0);
+
+            const list = document.getElementById('my-articles');
+            if (myArticles.length === 0) {
+                list.innerHTML = '<div class="card p-8 text-center text-gray-400">你还没有发布过文章</div>';
+                return;
+            }
+
+            list.innerHTML = myArticles.map(a => `
+                <div class="card p-4 border dark:border-slate-800 flex justify-between items-center group">
+                    <div>
+                        <h4 class="font-bold group-hover:text-primary transition-colors cursor-pointer" onclick="location.href='/article.html?id=${a.id}'">${a.title}</h4>
+                        <span class="text-xs text-gray-400">${a.created_at} • ${a.views} 阅读</span>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="location.href='/publish.html?id=${a.id}'" class="p-2 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-lg transition-colors"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg></button>
+                        <button onclick="handleDelete(${a.id})" class="p-2 text-red-400 hover:bg-red-50 dark:hover:bg-red-900/10 rounded-lg transition-colors"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg></button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function handleDelete(id) {
+            await UI.confirmDelete(async () => {
+                await api.delete(`/articles/${id}`);
+                UI.showToast('删除成功', 'success');
+                loadProfile();
+            });
+        }
+
+        loadProfile();
+    </script>
+</body>
+</html>

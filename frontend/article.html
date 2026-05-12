@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文章详情 - 极简博客</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = { darkMode: 'class', theme: { extend: { colors: { primary: '#3b82f6' } } } }
+    </script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-gray-50 dark:bg-slate-900 transition-colors duration-300">
+    <nav class="fixed top-0 inset-x-0 z-50 glass transition-all duration-300">
+        <div class="max-w-7xl mx-auto px-4 h-[70px] flex justify-between items-center">
+            <div class="flex items-center gap-12">
+                <a href="/" class="text-2xl font-black bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent transform hover:scale-105 transition-transform">极简博客</a>
+                <div class="hidden md:flex items-center gap-8">
+                    <a href="/" class="nav-link text-gray-600 dark:text-gray-300 text-sm">首页</a>
+                    <a href="/publish.html" class="nav-link text-gray-600 dark:text-gray-300 text-sm">写文章</a>
+                </div>
+            </div>
+            <div class="flex items-center gap-4">
+                <div id="nav-right" class="font-medium text-sm"></div>
+                <!-- Icons handled by script/static -->
+                <button onclick="toggleTheme()" class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors text-gray-500 dark:text-yellow-400">
+                    <svg class="w-5 h-5 dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+                    <svg class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h1M4 9h1m15.364 6.364l-.707.707M6.343 6.343l-.707.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-4xl mx-auto px-4 py-10 mt-[80px]">
+        <div id="article-content" class="space-y-8">
+            <!-- Loading -->
+            <div class="animate-pulse space-y-8">
+                <div class="h-12 bg-gray-200 dark:bg-slate-800 w-3/4 rounded-lg"></div>
+                <div class="h-4 bg-gray-200 dark:bg-slate-800 w-1/4 rounded-lg"></div>
+                <div class="space-y-3">
+                    <div class="h-4 bg-gray-200 dark:bg-slate-800 rounded-lg"></div>
+                    <div class="h-4 bg-gray-200 dark:bg-slate-800 rounded-lg"></div>
+                    <div class="h-4 bg-gray-200 dark:bg-slate-800 w-5/6 rounded-lg"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="actions" class="mt-12 pt-8 border-t dark:border-slate-800 hidden">
+             <!-- Edit/Delete for author -->
+        </div>
+    </main>
+
+    <script src="script.js"></script>
+    <script>
+        async function loadArticle() {
+            const id = new URLSearchParams(window.location.search).get('id');
+            const data = await api.get(`/articles/${id}`);
+            if (!data.id) {
+                document.getElementById('article-content').innerHTML = '<div class="text-center py-20 text-red-500">文章名不存在或已删除</div>';
+                return;
+            }
+
+            document.title = `${data.title} - 极简博客`;
+            const user = JSON.parse(localStorage.getItem('user'));
+
+            document.getElementById('article-content').innerHTML = `
+                <div class="space-y-4">
+                    <div class="flex items-center gap-3 text-sm font-medium">
+                        <span class="px-2 py-1 bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded-md">${data.category}</span>
+                        <span class="text-gray-400">•</span>
+                        <span class="text-gray-500">${data.created_at}</span>
+                        <span class="text-gray-400">•</span>
+                        <span class="text-gray-500">${data.views} 阅读</span>
+                    </div>
+                    <h1 class="text-4xl md:text-5xl font-extrabold text-gray-900 dark:text-white leading-tight">${data.title}</h1>
+                    <div class="flex items-center gap-2 py-4 border-b dark:border-slate-800">
+                        <div class="w-10 h-10 bg-indigo-100 dark:bg-indigo-900/40 text-indigo-600 flex items-center justify-center rounded-full font-bold">${data.author[0]}</div>
+                        <span class="font-bold text-lg">${data.author}</span>
+                    </div>
+                </div>
+                <div class="prose prose-lg dark:prose-invert max-w-none text-gray-700 dark:text-gray-300 leading-relaxed whitespace-pre-wrap">
+                    ${data.content}
+                </div>
+            `;
+
+            if (user && (user.id === data.author_id || user.role === 'admin')) {
+                const actions = document.getElementById('actions');
+                actions.classList.remove('hidden');
+                actions.innerHTML = `
+                    <div class="flex gap-4">
+                        <button onclick="location.href='/publish.html?id=${data.id}'" class="px-6 py-2 bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 rounded-xl transition-colors font-medium">编辑文章</button>
+                        <button onclick="handleDelete(${data.id})" class="px-6 py-2 bg-red-50/50 hover:bg-red-50 text-red-600 dark:bg-red-900/10 dark:hover:bg-red-900/20 rounded-xl transition-colors font-medium border border-red-100 dark:border-red-900/30">删除文章</button>
+                    </div>
+                `;
+            }
+        }
+
+        async function handleDelete(id) {
+            await UI.confirmDelete(async () => {
+                const res = await api.delete(`/articles/${id}`);
+                UI.showToast(res.message);
+                setTimeout(() => location.href = '/', 1000);
+            });
+        }
+
+        loadArticle();
+    </script>
+</body>
+</html>
