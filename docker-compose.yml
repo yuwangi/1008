@@ -1,0 +1,28 @@
+
+
+services:
+  backend:
+    build: ./backend
+    container_name: blog_backend
+    ports:
+      - "41008:5000"
+    volumes:
+      - ./backend:/app
+      - backend_data:/app/instance
+    environment:
+      - FLASK_ENV=development
+    restart: always
+
+  frontend:
+    build: ./frontend
+    container_name: blog_frontend
+    ports:
+      - "31008:80"
+    volumes:
+      - ./frontend:/usr/share/nginx/html
+    depends_on:
+      - backend
+    restart: always
+
+volumes:
+  backend_data:

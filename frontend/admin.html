@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>后台管理 - 极简博客</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = { darkMode: 'class', theme: { extend: { colors: { primary: '#3b82f6' } } } }
+    </script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-gray-50 dark:bg-slate-900 transition-colors duration-300">
+    <nav class="fixed top-0 inset-x-0 z-50 glass transition-all duration-300">
+        <div class="max-w-7xl mx-auto px-4 h-[70px] flex justify-between items-center">
+            <div class="flex items-center gap-12">
+                <a href="/" class="text-2xl font-black bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent transform hover:scale-105 transition-transform">极简博客</a>
+                <div class="hidden md:flex items-center gap-8">
+                    <a href="/" class="nav-link text-gray-600 dark:text-gray-300 text-sm">首页</a>
+                    <a href="/publish.html" class="nav-link text-gray-600 dark:text-gray-300 text-sm">写文章</a>
+                </div>
+            </div>
+            <div class="flex items-center gap-4">
+                <div id="nav-right" class="font-medium text-sm"></div>
+                <!-- Icons handled by script/static -->
+                <button onclick="toggleTheme()" class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors text-gray-500 dark:text-yellow-400">
+                    <svg class="w-5 h-5 dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+                    <svg class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h1M4 9h1m15.364 6.364l-.707.707M6.343 6.343l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-5xl mx-auto px-4 py-10 mt-[80px]">
+        <div class="flex items-center justify-between mb-8">
+            <h1 class="text-3xl font-black">内容审核</h1>
+            <span class="px-4 py-1 bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 rounded-full text-sm font-bold">管理员模式</span>
+        </div>
+
+        <div class="card overflow-hidden border dark:border-slate-800">
+            <table class="w-full text-left">
+                <thead class="bg-gray-50 dark:bg-slate-800/50">
+                    <tr>
+                        <th class="px-6 py-4 font-bold text-gray-700 dark:text-gray-200">文章标题</th>
+                        <th class="px-6 py-4 font-bold text-gray-700 dark:text-gray-200">作者</th>
+                        <th class="px-6 py-4 font-bold text-gray-700 dark:text-gray-200">提交时间</th>
+                        <th class="px-6 py-4 font-bold text-gray-700 dark:text-gray-200">状态</th>
+                        <th class="px-6 py-4 font-bold text-gray-700 dark:text-gray-200 text-right">操作</th>
+                    </tr>
+                </thead>
+                <tbody id="pending-list" class="divide-y dark:divide-slate-800">
+                    <!-- Dynamic -->
+                </tbody>
+            </table>
+            <div id="empty-state" class="hidden py-20 text-center text-gray-500">
+                暂无待审核的文章
+            </div>
+        </div>
+    </main>
+
+    <script src="script.js"></script>
+    <script>
+        async function loadPending() {
+            const articles = await api.get('/admin/pending_articles');
+            const list = document.getElementById('pending-list');
+            
+            if (!articles || articles.length === 0) {
+                document.getElementById('empty-state').classList.remove('hidden');
+                list.innerHTML = '';
+                return;
+            }
+
+            list.innerHTML = articles.map(a => `
+                <tr class="hover:bg-gray-50 dark:hover:bg-slate-800/30 transition-colors">
+                    <td class="px-6 py-4">
+                        <a href="/article.html?id=${a.id}" class="font-medium hover:text-primary transition-colors">${a.title}</a>
+                    </td>
+                    <td class="px-6 py-4 text-gray-500">${a.author}</td>
+                    <td class="px-6 py-4 text-gray-500 text-sm">${a.created_at}</td>
+                    <td class="px-6 py-4">
+                        <span class="px-2 py-1 bg-amber-100 dark:bg-amber-900/20 text-amber-600 text-xs font-bold rounded">待审核</span>
+                    </td>
+                    <td class="px-6 py-4 text-right flex justify-end gap-2">
+                        <button onclick="rejectArticle(${a.id})" class="px-3 py-1.5 bg-red-100 hover:bg-red-200 dark:bg-red-900/20 dark:hover:bg-red-900/30 text-red-600 dark:text-red-400 rounded-lg text-sm font-bold transition-all active:scale-95">拒绝</button>
+                        <button onclick="approveArticle(${a.id})" class="px-3 py-1.5 bg-green-500 hover:bg-green-600 text-white rounded-lg text-sm font-bold shadow-lg shadow-green-500/20 transition-all active:scale-95">通过</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        async function approveArticle(id) {
+            const res = await api.post(`/admin/approve/${id}`);
+            UI.showToast(res.message, 'success');
+            loadPending();
+        }
+
+        async function rejectArticle(id) {
+            await UI.confirm('确定要拒绝这篇文章吗？', async () => {
+                const res = await api.post(`/admin/reject/${id}`);
+                UI.showToast(res.message, 'info');
+                loadPending();
+            }, { confirmText: '确认拒绝', confirmType: 'danger' });
+        }
+
+        loadPending();
+    </script>
+</body>
+</html>

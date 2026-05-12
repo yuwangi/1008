@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>极简博客 - 首页</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3b82f6',
+                        accent: '#6366f1',
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-gray-50 dark:bg-slate-900 transition-colors duration-300">
+    <!-- Navbar -->
+    <nav class="fixed top-0 inset-x-0 z-50 glass transition-all duration-300">
+        <div class="max-w-7xl mx-auto px-4 h-[70px] flex justify-between items-center">
+            <div class="flex items-center gap-12">
+                <a href="/" class="text-2xl font-black bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent transform hover:scale-105 transition-transform">极简博客</a>
+                <div class="hidden md:flex items-center gap-8">
+                    <a href="/" class="nav-link text-gray-600 dark:text-gray-300 text-sm">首页</a>
+                    <a href="/publish.html" class="nav-link text-gray-600 dark:text-gray-300 text-sm">写文章</a>
+                </div>
+            </div>
+            <div class="flex items-center gap-4">
+                <div id="nav-right" class="font-medium text-sm">
+                    <!-- Dynamic Auth Content -->
+                </div>
+                <button onclick="toggleTheme()" class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors text-gray-500 dark:text-yellow-400">
+                    <svg class="w-5 h-5 dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+                    <svg class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h1M4 9h1m15.364 6.364l-.707.707M6.343 6.343l-.707.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 mt-[80px]">
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+            <!-- Left: Main Content -->
+            <div class="lg:col-span-3 space-y-6">
+                <div id="article-list" class="space-y-6">
+                    <!-- Skeleton Loader -->
+                    <div class="animate-pulse space-y-4">
+                        <div class="h-48 bg-gray-200 dark:bg-slate-800 rounded-2xl"></div>
+                        <div class="h-48 bg-gray-200 dark:bg-slate-800 rounded-2xl"></div>
+                    </div>
+                </div>
+                
+                <!-- Pagination (Feature 7) -->
+                <div id="pagination" class="flex justify-center items-center gap-2 py-8">
+                    <!-- Dynamic Pagination -->
+                </div>
+            </div>
+
+            <!-- Right: Sidebar -->
+            <aside class="space-y-6">
+                <!-- Search (Optional but nice) -->
+                <div class="card p-6 border dark:border-slate-800">
+                    <h3 class="text-lg font-bold mb-4">搜索文章</h3>
+                    <div class="flex gap-2">
+                        <input id="search-input" type="text" placeholder="搜索..." class="flex-1 bg-gray-100 dark:bg-slate-800 border-none rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary outline-none" onkeypress="if(event.key==='Enter') handleSearch()">
+                        <button onclick="handleSearch()" class="p-2 bg-primary hover:bg-blue-600 transition-colors text-white rounded-lg"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg></button>
+                    </div>
+                </div>
+
+                <!-- Popular Articles (Feature 3) -->
+                <div class="card p-6 border dark:border-slate-800">
+                    <h3 class="text-lg font-bold mb-4">热门文章 🔥</h3>
+                    <div id="popular-list" class="space-y-4">
+                        <!-- Dynamic content -->
+                    </div>
+                </div>
+
+                <!-- Categories -->
+                <div class="card p-6 border dark:border-slate-800">
+                    <h3 class="text-lg font-bold mb-4">文章分类</h3>
+                    <div id="category-list" class="flex flex-wrap gap-2">
+                        <!-- Dynamic content -->
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </main>
+
+    <script src="script.js"></script>
+    <script>
+        async function loadData() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const page = urlParams.get('page') || 1;
+            const q = urlParams.get('q') || '';
+
+            const [articlesData, popularData, categoriesData] = await Promise.all([
+                api.get(`/articles?page=${page}&q=${encodeURIComponent(q)}`),
+                api.get('/articles/popular'),
+                api.get('/categories')
+            ]);
+
+            renderArticles(articlesData);
+            renderPopular(popularData);
+            renderCategories(categoriesData);
+            renderPagination(articlesData);
+            
+            if (q) document.getElementById('search-input').value = q;
+        }
+
+        function handleSearch() {
+            const q = document.getElementById('search-input').value.trim();
+            window.location.href = `/?q=${encodeURIComponent(q)}`;
+        }
+
+        function renderArticles(data) {
+            const list = document.getElementById('article-list');
+            if (!data.articles.length) {
+                list.innerHTML = '<div class="text-center py-20 text-gray-500">暂无文章</div>';
+                return;
+            }
+            list.innerHTML = data.articles.map(a => `
+                <article class="card p-6 border dark:border-slate-800 group cursor-pointer" onclick="location.href='/article.html?id=${a.id}'">
+                    <div class="flex justify-between items-start mb-4">
+                        <span class="px-3 py-1 bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded-full text-xs font-semibold">${a.category}</span>
+                        <span class="text-gray-400 text-sm">${a.created_at}</span>
+                    </div>
+                    <h2 class="text-2xl font-bold mb-3 group-hover:text-primary transition-colors">${a.title}</h2>
+                    <p class="text-gray-600 dark:text-gray-400 mb-6 line-clamp-2">${a.content}</p>
+                    <div class="flex items-center justify-between pt-4 border-t dark:border-slate-800">
+                        <div class="flex items-center gap-2">
+                            <div class="w-8 h-8 bg-gray-200 dark:bg-slate-700 rounded-full flex items-center justify-center text-xs font-bold">${a.author[0]}</div>
+                            <span class="text-sm font-medium">${a.author}</span>
+                        </div>
+                        <div class="flex items-center gap-1 text-gray-400 text-sm">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                            <span>${a.views} 阅读</span>
+                        </div>
+                    </div>
+                </article>
+            `).join('');
+        }
+
+        function renderPopular(data) {
+            const list = document.getElementById('popular-list');
+            list.innerHTML = data.map((a, i) => `
+                <a href="/article.html?id=${a.id}" class="flex items-center gap-3 group">
+                    <span class="text-2xl font-black text-gray-200 dark:text-slate-800 group-hover:text-primary/20">${i + 1}</span>
+                    <div class="flex-1">
+                        <h4 class="text-sm font-bold line-clamp-1 group-hover:text-primary">${a.title}</h4>
+                        <span class="text-xs text-gray-400">${a.views} 阅读</span>
+                    </div>
+                </a>
+            `).join('');
+        }
+
+        function renderCategories(data) {
+            const list = document.getElementById('category-list');
+            list.innerHTML = data.map(c => `
+                <span class="px-3 py-1 bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 rounded-lg text-sm cursor-pointer transition-colors">${c.name}</span>
+            `).join('');
+        }
+
+        function renderPagination(data) {
+            const container = document.getElementById('pagination');
+            const { current_page, total_pages } = data;
+            
+            let html = '';
+            // Prev
+            html += `<button onclick="goToPage(${current_page - 1})" ${current_page === 1 ? 'disabled' : ''} class="px-4 py-2 rounded-lg border dark:border-slate-800 disabled:opacity-50 transition-colors hover:bg-gray-100 dark:hover:bg-slate-800">上一页</button>`;
+            
+            // Total info
+            html += `<span class="px-4 text-gray-500">第 ${current_page} 页 / 共 ${total_pages} 页</span>`;
+            
+            // Next
+            html += `<button onclick="goToPage(${current_page + 1})" ${current_page === total_pages ? 'disabled' : ''} class="px-4 py-2 rounded-lg border dark:border-slate-800 disabled:opacity-50 transition-colors hover:bg-gray-100 dark:hover:bg-slate-800">下一页</button>`;
+            
+            container.innerHTML = html;
+        }
+
+        function goToPage(page) {
+            const urlParams = new URLSearchParams(window.location.search);
+            const q = urlParams.get('q') || '';
+            let url = `/?page=${page}`;
+            if (q) url += `&q=${encodeURIComponent(q)}`;
+            window.location.href = url;
+        }
+
+        loadData();
+    </script>
+</body>
+</html>
